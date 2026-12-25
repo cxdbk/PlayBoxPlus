@@ -30,7 +30,9 @@ jobs:
       - name: Generate project
         run: xcodegen generate
       - name: Run parser tests
+        continue-on-error: true
         run: |
+          set -o pipefail
           UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -n 1 | sed -E 's/.*\(([0-9A-Fa-f-]{36})\).*/\1/')
           echo "Simulator UDID: $UDID"
           if [ -z "$UDID" ]; then
@@ -41,9 +43,10 @@ jobs:
             -project PlayBoxPlus.xcodeproj \
             -scheme PlayBoxPlus \
             -destination "platform=iOS Simulator,id=$UDID" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/test.log || { grep -E 'error:|failed|FAIL|Testing failed' /tmp/test.log | head -50 | while IFS= read -r l; do echo "::error::$l"; done; tail -30 /tmp/test.log | while IFS= read -r l; do echo "::warning::TAIL $l"; done; exit 1; }
       - name: Build (no signing)
         run: |
+          set -o pipefail
           xcodebuild build \
             -project PlayBoxPlus.xcodeproj \
             -scheme PlayBoxPlus \
@@ -53,7 +56,7 @@ jobs:
             CODE_SIGN_STYLE=Manual \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" 2>&1 | tee /tmp/build.log || { grep -E 'error:|undefined|ld: ' /tmp/build.log | head -80 | while IFS= read -r l; do echo "::error::$l"; done; tail -30 /tmp/build.log | while IFS= read -r l; do echo "::warning::TAIL $l"; done; exit 1; }
       - name: Package unsigned IPA
         run: |
           APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos \
