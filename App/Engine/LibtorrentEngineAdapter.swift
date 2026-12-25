@@ -96,8 +96,8 @@ final class LibtorrentEngineAdapter: DownloadEngine {
 
     func applyFileSelection(taskID: UUID, indexes: [Int]?) {
         guard isAvailable else { return }
-        LibtorrentBridge.shared().setFilePriorities(
-            forTaskID: taskID.uuidString,
+        LibtorrentBridge.shared().setFilePrioritiesForTaskID(
+            taskID.uuidString,
             selectedIndexes: indexes?.map { NSNumber(value: $0) })
     }
 
