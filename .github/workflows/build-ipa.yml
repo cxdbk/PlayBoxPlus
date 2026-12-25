@@ -63,6 +63,9 @@ jobs:
             -maxdepth 1 -name '*.app' | head -n 1)
           echo "App bundle: $APP_PATH"
           test -n "$APP_PATH"
+          codesign --force --deep --sign - --timestamp=none "$APP_PATH"
+          codesign -dv "$APP_PATH" 2>&1 | head -5
+          # ad-hoc signed so zsign/LCSign can re-sign
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/
           cd build && zip -r PlayBoxPlus-unsigned.ipa Payload
